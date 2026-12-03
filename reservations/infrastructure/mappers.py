@@ -4,10 +4,11 @@ from reservations.domain.reservation import Reservation, ReservationStatus
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
-from reservations.infrastructure.orm import ReservationRecord
+from reservations.domain.availability import Availability
+from reservations.infrastructure.orm import ReservationRecord, AvailabilityRecord
 
 
-def reservation_to_record(reservation: Reservation):
+def reservation_to_record(reservation: Reservation) -> ReservationRecord:
     """A function that converts a Reservation into a ReservationRecord and returns the ReservationRecord."""
     return ReservationRecord(
         id=reservation.id,
@@ -21,7 +22,7 @@ def reservation_to_record(reservation: Reservation):
     )
 
 
-def record_to_reservation(record: ReservationRecord):
+def record_to_reservation(record: ReservationRecord) -> Reservation:
     """A function that converts a ReservationRecord into a Reservation and returns the Reservation."""
     
     contact = ContactDetails(
@@ -37,3 +38,21 @@ def record_to_reservation(record: ReservationRecord):
         id=record.id,
         status=ReservationStatus[record.status]
     )
+
+
+def availability_to_record(availability: Availability) -> AvailabilityRecord:
+    """A function that converts an Availability into an AvailabilityRecord and returns the AvailabilityRecord."""
+    return AvailabilityRecord(
+        arrival_slot=availability.arrival_slot.starts_at,
+        capacity=availability.capacity,
+        reserved_seats=availability.reserved_seats
+    )
+
+
+def record_to_availability(record: AvailabilityRecord) -> Availability:
+    """A function that converts an AvailabilityRecord into an Availability and returns the Availability."""
+    return Availability(
+        arrival_slot=ArrivalSlot(record.arrival_slot),
+        capacity=record.capacity,
+        reserved_seats=record.reserved_seats
+        )
