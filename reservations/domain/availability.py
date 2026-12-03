@@ -7,20 +7,25 @@ class Availability:
     """
     A class to represent the availability.
     """
-    def __init__(self, arrival_slot: ArrivalSlot, capacity: int):
+    def __init__(self, arrival_slot: ArrivalSlot, capacity: int, reserved_seats: int = 0):
         """
-        Initializes the Availability with arrival_slot and capacity.
+        Initializes the Availability with arrival_slot, capacity and reserved seats. If the reserved seats are not given then will be zero.
         
         Parameters:
         arrival_slot(ArrivalSlot): arrival slot of the reservation
         capacity(int): seating capacity
+        reserved_seats(int): the reserved seats of this availability
         """
 
         if capacity < 0:
             raise ValueError("Η χωρητικότητα δεν μπορεί να είναι αρνητικός αριθμός.")
+        if reserved_seats < 0:
+            raise ValueError("Οι δεσμευμένες θέσεις δεν μπορεί να είναι αρνητικός αριθμός.")
+        if reserved_seats > capacity:
+            raise ValueError("Οι δεσμευμένες θέσεις δεν μπορεί να ξεπερνούν τη χωρητικότητα.")
         self.arrival_slot = arrival_slot
         self.capacity = capacity
-        self.reserved_seats = 0
+        self.reserved_seats = reserved_seats
 
     @property
     def free_seats(self) -> int:

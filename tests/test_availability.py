@@ -125,3 +125,38 @@ def test_valid_new_capacity_equal_to_reserved_rejects_new_reserve():
     with pytest.raises(ValueError):
         availability.reserve(GuestCount(5))
     assert availability.free_seats == 0
+
+
+def test_availability_keeps_given_reserved_seats():
+    """Test the reserved seats of the availability."""
+    slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
+    availability = Availability(slot, capacity=20, reserved_seats=6)
+    assert availability.free_seats == 14
+    assert availability.reserved_seats == 6
+
+
+def test_rejects_negative_reserved_seats():
+    """
+    Test that a negative number for the reserved seats will raise ValueError.
+    """
+    slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
+    with pytest.raises(ValueError):
+        Availability(slot, capacity=20, reserved_seats=-5)
+
+
+def test_rejects_reserved_seats_outnumber_capacity():
+    """
+    Test that reserved seats above the capacity raise ValueError.
+    """
+    slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
+    with pytest.raises(ValueError):
+        Availability(slot, capacity=20, reserved_seats=25)
+
+
+def test_reserved_seats_equal_to_capacity():
+    """
+    Test that if the number of the reserved seats is equal to the capacity then there are no free seats.
+    """
+    slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
+    availability = Availability(slot, capacity=20, reserved_seats=20)
+    assert availability.free_seats == 0
