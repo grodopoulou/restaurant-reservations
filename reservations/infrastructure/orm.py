@@ -64,3 +64,31 @@ class ReservationRecord(Base):
         String,
         nullable=False
     )
+
+
+class AvailabilityRecord(Base):
+    """
+    The seating availability for one hour of arrivals (table "availabilities").
+    
+    Attributes:
+        arrival_slot (datetime): Date and time slot of the guest's arrival (primary key).
+        capacity (int): Seating capacity.
+        reserved_seats (int): Number of the reserved seats.
+    """
+    __tablename__ = "availabilities"
+    
+    arrival_slot: Mapped[datetime] = mapped_column(
+        DateTime,
+        primary_key=True,
+        nullable=False
+    )
+        
+    capacity: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )
+
+    reserved_seats: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )

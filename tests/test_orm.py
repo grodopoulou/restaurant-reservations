@@ -2,8 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from datetime import datetime
 from uuid import uuid4
-from reservations.infrastructure.orm import Base, ReservationRecord
-
+from reservations.infrastructure.orm import Base, ReservationRecord, AvailabilityRecord
 
 
 def test_reservation_record_is_saved_and_read_back():
@@ -39,3 +38,25 @@ def test_reservation_record_is_saved_and_read_back():
         assert loaded.guest_count == 4
         assert loaded.arrival_slot == datetime(2026, 11, 14, 21, 0)
         assert loaded.status == "CONFIRMED"
+
+
+def test_availability_record_is_saved_and_read_back():
+    """
+    Test that an AvailabilityRecord saved in one session can be read back unchanged in a new session.
+    """
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+
+    slot = datetime(2026, 11, 14, 21, 0)
+
+    availability_record = AvailabilityRecord(arrival_slot=slot, capacity=20, reserved_seats=6)
+
+    with Session(engine) as session:
+        session.add(availability_record)
+        session.commit()
+
+    with Session(engine) as session:
+        loaded = session.get(AvailabilityRecord, slot)
+        assert loaded.arrival_slot == slot
+        assert loaded.capacity == 20
+        assert loaded.reserved_seats == 6
