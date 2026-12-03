@@ -2,12 +2,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from datetime import datetime
 from uuid import uuid4
+import pytest
 from reservations.domain.reservation import Reservation, ReservationStatus
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.contact_details import ContactDetails
 from reservations.infrastructure.orm import Base
 from reservations.infrastructure.sql_repositories import SqlReservationRepository
+from reservations.domain.errors import UnknownReservationError
 
 
 def my_reservation():
@@ -51,4 +53,46 @@ def test_get_returns_none_for_unknown_id():
     with Session(engine) as session:
         repository = SqlReservationRepository(session)
         loaded = repository.get(uuid4())
+        assert loaded is None
+
+
+def test_saved_cancelled_reservation_is_read_back_as_cancelled():
+    """
+    Test that a cancelled reservation is read back from the database as cancelled. 
+    """
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    reservation = my_reservation()
+    
+    with Session(engine) as session:
+        repository = SqlReservationRepository(session)
+        repository.add(reservation)
+        session.commit()
+    
+    with Session(engine) as session:
+        repository = SqlReservationRepository(session)
+        loaded = repository.get(reservation.id)
+        loaded.cancel()
+        repository.save(loaded)
+        session.commit()
+
+    with Session(engine) as session:
+        repository = SqlReservationRepository(session)
+        loaded = repository.get(reservation.id)
+        assert loaded.status == ReservationStatus.CANCELLED
+
+
+def test_save_raises_for_unknown_reservation():
+    """
+    Test that saving an unknown reservation raises an UnknownReservationError.
+    """
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    reservation = my_reservation()
+
+    with Session(engine) as session:
+        repository = SqlReservationRepository(session)
+        with pytest.raises(UnknownReservationError):
+            repository.save(reservation)
+        loaded = repository.get(reservation.id)
         assert loaded is None
