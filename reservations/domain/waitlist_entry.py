@@ -3,7 +3,8 @@ from reservations.domain.contact_details import ContactDetails
 from reservations.domain.guest_count import GuestCount
 
 from enum import Enum
-from uuid import uuid4
+from uuid import uuid4, UUID
+from datetime import datetime
 
 
 class WaitlistStatus(Enum):
@@ -19,11 +20,18 @@ class WaitlistStatus(Enum):
     CANCELLED = "Cancelled"
 
 
-class WaitlistEntry():
+class WaitlistEntry:
     """
     Entity with a unique id.
     """
-    def __init__(self, contact: ContactDetails, guest_count: GuestCount, arrival_slot: ArrivalSlot):
+    def __init__(self,
+                 contact: ContactDetails,
+                 guest_count: GuestCount,
+                 arrival_slot: ArrivalSlot,
+                 id: UUID | None = None,
+                 status: WaitlistStatus | None = None,
+                 created_at: datetime | None = None
+                 ):
         """
         Initializes the details of the waiting list.
         
@@ -31,13 +39,25 @@ class WaitlistEntry():
             contact (ContactDetails): contact details of the reservation
             guest_count (GuestCount): the number of guest for the reservation
             arrival_slot (ArrivalSlot): the arrival datetime
-        
+            id (UUID | None): an existing unique id, if missing, a new one is generated
+            status (WaitlistStatus | None): status of the waitlist entry, if missing, WAITING is used
+            created_at (datetime | None): the time the entry joined the waitlist, if missing, the current time is used
         """
-        self.id = uuid4()
+        if id is None:
+            self.id = uuid4()
+        else:
+            self.id = id
+        if status is None:
+            self.status = WaitlistStatus.WAITING
+        else:
+            self.status = status
+        if created_at is None:
+            self.created_at = datetime.now()
+        else:
+            self.created_at = created_at
         self.contact = contact
         self.guest_count = guest_count
         self.arrival_slot = arrival_slot
-        self.status = WaitlistStatus.WAITING
 
     def cancel(self):
         """
@@ -58,5 +78,5 @@ class WaitlistEntry():
             ValueError: If the waiting status is not waiting.
         """
         if self.status != WaitlistStatus.WAITING:
-            raise ValueError("Η αίτηση αναμονή που ζητήσατε δεν μπορεί να γίνει κράτηση.")
+            raise ValueError("Η αίτηση αναμονής που ζητήσατε δεν μπορεί να γίνει κράτηση.")
         self.status = WaitlistStatus.PROMOTED

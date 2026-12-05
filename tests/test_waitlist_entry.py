@@ -1,5 +1,6 @@
 import pytest
 from datetime import datetime
+from uuid import uuid4
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.contact_details import ContactDetails
@@ -80,3 +81,35 @@ def test_id_must_be_unique():
     waitlist_entry1 = my_waitlist_entry()
     waitlist_entry2 = my_waitlist_entry()
     assert waitlist_entry1.id != waitlist_entry2.id
+
+
+def test_waitlist_entry_keeps_given_id_status_and_created_at():
+    """
+    Test that a record created with provided id, status, and created_at values ​​retains them as they are.
+    """
+    entry_id = uuid4()
+    entry_status = WaitlistStatus.CANCELLED
+    entry_created_at = datetime(2026, 11, 10, 18, 30)
+    entry_contact = ContactDetails("Παπαδοπούλου", "Μαρία", "papadopoulou@example.com", "6979999999")
+    entry_guest_count = GuestCount(4)
+    entry_slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
+    waitlist_entry = WaitlistEntry(
+        contact=entry_contact,
+        guest_count=entry_guest_count,
+        arrival_slot=entry_slot,
+        id=entry_id,
+        status=entry_status,
+        created_at=entry_created_at
+        )
+    assert waitlist_entry.id == entry_id
+    assert waitlist_entry.created_at == datetime(2026, 11, 10, 18, 30)
+    assert waitlist_entry.status == WaitlistStatus.CANCELLED
+
+
+def test_new_waitlist_entry_gets_a_created_at():
+    """
+    Test that a new waitlist entry takes time to create and has a status of WAITING.
+    """
+    waitlist_entry = my_waitlist_entry()
+    assert isinstance(waitlist_entry.created_at, datetime)
+    assert waitlist_entry.status == WaitlistStatus.WAITING
