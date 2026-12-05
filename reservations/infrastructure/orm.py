@@ -21,7 +21,7 @@ class ReservationRecord(Base):
         phone (str): Guest's contact phone number, up to 10 characters.
         guest_count (int): Number of guests included in the reservation.
         arrival_slot (datetime): Date and time slot of the guest's arrival.
-        status (str): Current state of the reservation ("confirmed" or "cancelled").
+        status (str): Current state of the reservation ("CONFIRMED" or "CANCELLED").
     """
     __tablename__ = "reservations"
 
@@ -90,5 +90,68 @@ class AvailabilityRecord(Base):
 
     reserved_seats: Mapped[int] = mapped_column(
         Integer,
+        nullable=False
+    )
+
+
+class WaitlistEntryRecord(Base):
+    """
+    The waitlist entry (table "waitlist_entries").
+
+    Attributes:
+        id (UUID): Unique identifier of the waitlist entry (primary key).
+        surname (str): Guest's last name, up to 50 characters.
+        firstname (str): Guest's first name, up to 50 characters.
+        email (str): Guest's contact email, up to 100 characters.
+        phone (str): Guest's contact phone number, up to 10 characters.
+        guest_count (int): Number of guests included in the waitlist entry.
+        arrival_slot (datetime): Date and time slot of the guest's arrival.
+        status (str): Current state of the waitlist entry ("WAITING", "PROMOTED" or "CANCELLED").
+        created_at (datetime): Date and time the guest joined the waitlist (used for FIFO order).
+    """
+    __tablename__ = "waitlist_entries"
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+    )
+
+    surname: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    firstname: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    email: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    phone: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False
+    )
+
+    guest_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )
+
+    arrival_slot: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
         nullable=False
     )
