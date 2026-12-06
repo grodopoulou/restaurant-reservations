@@ -5,3 +5,4 @@ __pycache__/
 .env
 .vscode/
 check_db.py
+check_repo.py
