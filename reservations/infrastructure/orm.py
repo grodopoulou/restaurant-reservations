@@ -61,7 +61,7 @@ class ReservationRecord(Base):
     )
 
     status: Mapped[str] = mapped_column(
-        String,
+        String(20),
         nullable=False
     )
 
@@ -147,7 +147,7 @@ class WaitlistEntryRecord(Base):
     )
 
     status: Mapped[str] = mapped_column(
-        String,
+        String(20),
         nullable=False
     )
 
