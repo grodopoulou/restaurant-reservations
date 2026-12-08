@@ -1,5 +1,3 @@
-from datetime import datetime
-from uuid import uuid4
 from reservations.domain.reservation import Reservation, ReservationStatus
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.arrival_slot import ArrivalSlot
