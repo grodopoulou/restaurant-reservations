@@ -24,3 +24,33 @@ def test_availability_returns_free_seats_for_existing_slot(session):
     assert response.status_code == 200
     assert response.json() == {"arrival_slot": "2026-11-14T21:00:00", "free_seats": 14}
     app.dependency_overrides.clear()
+
+
+def test_availability_returns_404_for_unknown_slot(session):
+    """Test that an unknown availability returns 404."""
+    app.dependency_overrides[get_session] = lambda: session
+    client = TestClient(app)
+
+    response = client.get(
+        "/availability",
+        params={"slot": "2026-11-14T21:00:00"}
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No availability found for this time."}
+    app.dependency_overrides.clear()
+
+
+def test_availability_returns_422_for_slot_with_seconds(session):
+    """Test that a slot with seconds returns 422."""
+    app.dependency_overrides[get_session] = lambda: session
+    client = TestClient(app)
+
+    response = client.get(
+        "/availability",
+        params={"slot": "2026-11-14T21:00:30"}
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Invalid datetime."}
+    app.dependency_overrides.clear()
