@@ -68,7 +68,7 @@ class ReservationRecord(Base):
 
 class AvailabilityRecord(Base):
     """
-    The seating availability for one hour of arrivals (table "availabilities").
+    The seating availability for an hour of arrivals (table "availabilities").
     
     Attributes:
         arrival_slot (datetime): Date and time slot of the guest's arrival (primary key).

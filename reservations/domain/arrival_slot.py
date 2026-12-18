@@ -12,9 +12,7 @@ class ArrivalSlot:
     def __post_init__(self):
         """
         Initializes the ArrivalSlot.
-        
-        Checks that the ArivalSlot does not have microseconds and seconds.
+        Checks that the ArrivalSlot does not have microseconds and seconds.
         """
-
         if self.starts_at.microsecond != 0 or self.starts_at.second != 0:
             raise ValueError("Μη έγκυρη ώρα.")
