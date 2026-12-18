@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 from datetime import datetime
-from reservations.api.schemas.reservation import CreateReservationRequest
+from reservations.api.schemas.reservation import CreateReservationRequest, ReservationResponse
 
 
 def test_create_reservation_request_contains_expected_data():
@@ -54,3 +54,22 @@ def test_create_reservation_request_rejects_missing_email():
             guest_count=5,
             arrival_slot=datetime(2026, 12, 20, 21, 0),
         )
+
+
+def test_reservation_response_contains_expected_data():
+    """Test that the reservation response fields retain the expected values."""
+    response = ReservationResponse(
+        id="123e4567-e89b-12d3-a456-426614174000",
+        surname="Παπαδοπούλου",
+        firstname="Μαρία",
+        guest_count=5,
+        arrival_slot=datetime(2026, 12, 20, 21, 0),
+        status="CONFIRMED",
+    )
+
+    assert response.id == "123e4567-e89b-12d3-a456-426614174000"
+    assert response.surname == "Παπαδοπούλου"
+    assert response.firstname == "Μαρία"
+    assert response.guest_count == 5
+    assert response.arrival_slot == datetime(2026, 12, 20, 21, 0)
+    assert response.status == "CONFIRMED"
