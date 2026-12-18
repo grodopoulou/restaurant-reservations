@@ -1,10 +1,11 @@
 from fastapi import FastAPI
-from reservations.api.routers.availability import router
+from reservations.api.routers import availability, reservation
 
 
 app = FastAPI(title="Restaurant Reservations")
 
-app.include_router(router)
+app.include_router(availability.router)
+app.include_router(reservation.router)
 
 
 @app.get("/health")
