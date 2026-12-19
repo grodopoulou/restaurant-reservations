@@ -1,3 +1,13 @@
+from datetime import datetime
+from uuid import UUID
+from reservations.domain.availability import Availability
+from reservations.domain.arrival_slot import ArrivalSlot
+from reservations.infrastructure.sql_repositories import (
+    SqlAvailabilityRepository,
+    SqlReservationRepository
+)
+
+
 def test_create_reservation_returns_422_for_invalid_phone(client):
     """Return 422 when the phone is invalid."""
     payload = {
@@ -14,4 +24,116 @@ def test_create_reservation_returns_422_for_invalid_phone(client):
     assert response.status_code == 422
     assert response.json() == {
         "detail": "Μη έγκυρο τηλέφωνο. Το τηλέφωνο θα πρέπει να αποτελείται από 10 ψηφία."
-        }
+    }
+
+
+def test_create_reservation_returns_201(client, session):
+    """Return 201 and create the reservation when the request is valid."""
+    arrival_time = datetime(2027, 12, 20, 21, 0)
+    arrival_slot = ArrivalSlot(arrival_time)
+    availability = Availability(arrival_slot, 50, 10)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": arrival_time.isoformat(),
+        "guest_count": 5,
+    }
+
+    response = client.post("/reservations", json=payload)
+    message = response.json()
+
+    assert response.status_code == 201
+    assert message["surname"] == "Παπαδοπούλου"
+    assert message["firstname"] == "Μαρία"
+    assert message["guest_count"] == 5
+    assert message["arrival_slot"] == "2027-12-20T21:00:00"
+    assert message["status"] == "CONFIRMED"
+    assert availability_repo.get(arrival_slot).reserved_seats == 15
+
+    reservation_repo = SqlReservationRepository(session)
+    saved_reservation = reservation_repo.get(UUID(message["id"]))
+
+    assert saved_reservation.status.name == "CONFIRMED"
+    assert saved_reservation.guest_count.value == 5
+    assert saved_reservation.arrival_slot.starts_at == arrival_time
+
+
+def test_create_reservation_returns_403_for_too_many_guests(client, session):
+    """Return 403 and keep the seats unchanged for too many guests."""
+    arrival_time = datetime(2027, 12, 20, 21, 0)
+    arrival_slot = ArrivalSlot(arrival_time)
+    availability = Availability(arrival_slot, 50, 10)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": arrival_time.isoformat(),
+        "guest_count": 101,
+    }
+
+    response = client.post("/reservations", json=payload)
+
+    assert response.status_code == 403
+    assert availability_repo.get(arrival_slot).reserved_seats == 10
+
+
+def test_create_reservation_returns_404_for_none_availability(client, session):
+    """Return 404 and save nothing when the slot has no availability."""
+    arrival_time = datetime(2027, 12, 20, 21, 0)
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": arrival_time.isoformat(),
+        "guest_count": 10,
+    }
+
+    response = client.post("/reservations", json=payload)
+    availability_repo = SqlAvailabilityRepository(session)
+
+    assert response.status_code == 404
+    assert availability_repo.get(ArrivalSlot(arrival_time)) is None
+
+
+def test_create_reservation_returns_409_for_not_enough_seats(client, session):
+    """Return 409 and keep the seats unchanged when the guests do not fit."""
+    arrival_time = datetime(2027, 12, 20, 21, 0)
+    arrival_slot = ArrivalSlot(arrival_time)
+    availability = Availability(arrival_slot, 50, 10)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": arrival_time.isoformat(),
+        "guest_count": 45,
+    }
+
+    response = client.post("/reservations", json=payload)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": (
+            "Δεν υπάρχει διαθεσιμότητα για την ώρα που επιλέξατε. "
+            "Μπορείτε να μπείτε σε λίστα αναμονής εάν το επιθυμείτε."
+        )
+    }
+    assert availability_repo.get(arrival_slot).reserved_seats == 10
+    
