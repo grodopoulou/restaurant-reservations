@@ -16,3 +16,5 @@ class ArrivalSlot:
         """
         if self.starts_at.microsecond != 0 or self.starts_at.second != 0:
             raise ValueError("Μη έγκυρη ώρα.")
+        if self.starts_at.tzinfo is not None:
+            raise ValueError("Η ώρα δεν πρέπει να περιέχει ζώνη ώρας.")
