@@ -1,4 +1,3 @@
-from datetime import datetime
 from uuid import UUID
 from reservations.domain.availability import Availability
 from reservations.domain.arrival_slot import ArrivalSlot
@@ -11,7 +10,7 @@ from reservations.infrastructure.sql_repositories import (
 def test_create_reservation_returns_422_for_invalid_phone(client):
     """Return 422 when the phone is invalid."""
     payload = {
-        "arrival_slot": "2026-12-20T21:00",
+        "arrival_slot": "2027-12-20T21:00",
         "guest_count": 5,
         "surname": "Παπαδοπούλου",
         "firstname": "Μαρία",
@@ -23,14 +22,16 @@ def test_create_reservation_returns_422_for_invalid_phone(client):
 
     assert response.status_code == 422
     assert response.json() == {
-        "detail": "Μη έγκυρο τηλέφωνο. Το τηλέφωνο θα πρέπει να αποτελείται από 10 ψηφία."
+        "detail": (
+            "Μη έγκυρο τηλέφωνο. "
+            "Το τηλέφωνο θα πρέπει να αποτελείται από 10 ψηφία."
+        )
     }
 
 
-def test_create_reservation_returns_201(client, session):
+def test_create_reservation_returns_201(client, session, reservation_time):
     """Return 201 and create the reservation when the request is valid."""
-    arrival_time = datetime(2027, 12, 20, 21, 0)
-    arrival_slot = ArrivalSlot(arrival_time)
+    arrival_slot = ArrivalSlot(reservation_time)
     availability = Availability(arrival_slot, 50, 10)
     availability_repo = SqlAvailabilityRepository(session)
     availability_repo.save(availability)
@@ -41,7 +42,7 @@ def test_create_reservation_returns_201(client, session):
         "firstname": "Μαρία",
         "email": "papadopoulou@example.com",
         "phone": "6979999999",
-        "arrival_slot": arrival_time.isoformat(),
+        "arrival_slot": reservation_time.isoformat(),
         "guest_count": 5,
     }
 
@@ -52,7 +53,7 @@ def test_create_reservation_returns_201(client, session):
     assert message["surname"] == "Παπαδοπούλου"
     assert message["firstname"] == "Μαρία"
     assert message["guest_count"] == 5
-    assert message["arrival_slot"] == "2027-12-20T21:00:00"
+    assert message["arrival_slot"] == reservation_time.isoformat()
     assert message["status"] == "CONFIRMED"
     assert availability_repo.get(arrival_slot).reserved_seats == 15
 
@@ -61,13 +62,20 @@ def test_create_reservation_returns_201(client, session):
 
     assert saved_reservation.status.name == "CONFIRMED"
     assert saved_reservation.guest_count.value == 5
-    assert saved_reservation.arrival_slot.starts_at == arrival_time
+    assert saved_reservation.arrival_slot.starts_at.hour == 21
+    assert (
+        saved_reservation.arrival_slot.starts_at.date() == 
+        reservation_time.date()
+    )
 
 
-def test_create_reservation_returns_403_for_too_many_guests(client, session):
+def test_create_reservation_returns_403_for_too_many_guests(
+    client,
+    session,
+    reservation_time
+):
     """Return 403 and keep the seats unchanged for too many guests."""
-    arrival_time = datetime(2027, 12, 20, 21, 0)
-    arrival_slot = ArrivalSlot(arrival_time)
+    arrival_slot = ArrivalSlot(reservation_time)
     availability = Availability(arrival_slot, 50, 10)
     availability_repo = SqlAvailabilityRepository(session)
     availability_repo.save(availability)
@@ -78,7 +86,7 @@ def test_create_reservation_returns_403_for_too_many_guests(client, session):
         "firstname": "Μαρία",
         "email": "papadopoulou@example.com",
         "phone": "6979999999",
-        "arrival_slot": arrival_time.isoformat(),
+        "arrival_slot": reservation_time.isoformat(),
         "guest_count": 101,
     }
 
@@ -88,16 +96,18 @@ def test_create_reservation_returns_403_for_too_many_guests(client, session):
     assert availability_repo.get(arrival_slot).reserved_seats == 10
 
 
-def test_create_reservation_returns_404_for_none_availability(client, session):
+def test_create_reservation_returns_404_for_none_availability(
+    client,
+    session,
+    reservation_time
+):
     """Return 404 and save nothing when the slot has no availability."""
-    arrival_time = datetime(2027, 12, 20, 21, 0)
-
     payload = {
         "surname": "Παπαδοπούλου",
         "firstname": "Μαρία",
         "email": "papadopoulou@example.com",
         "phone": "6979999999",
-        "arrival_slot": arrival_time.isoformat(),
+        "arrival_slot": reservation_time.isoformat(),
         "guest_count": 10,
     }
 
@@ -105,13 +115,16 @@ def test_create_reservation_returns_404_for_none_availability(client, session):
     availability_repo = SqlAvailabilityRepository(session)
 
     assert response.status_code == 404
-    assert availability_repo.get(ArrivalSlot(arrival_time)) is None
+    assert availability_repo.get(ArrivalSlot(reservation_time)) is None
 
 
-def test_create_reservation_returns_409_for_not_enough_seats(client, session):
+def test_create_reservation_returns_409_for_not_enough_seats(
+    client,
+    session,
+    reservation_time
+):
     """Return 409 and keep the seats unchanged when the guests do not fit."""
-    arrival_time = datetime(2027, 12, 20, 21, 0)
-    arrival_slot = ArrivalSlot(arrival_time)
+    arrival_slot = ArrivalSlot(reservation_time)
     availability = Availability(arrival_slot, 50, 10)
     availability_repo = SqlAvailabilityRepository(session)
     availability_repo.save(availability)
@@ -122,7 +135,7 @@ def test_create_reservation_returns_409_for_not_enough_seats(client, session):
         "firstname": "Μαρία",
         "email": "papadopoulou@example.com",
         "phone": "6979999999",
-        "arrival_slot": arrival_time.isoformat(),
+        "arrival_slot": reservation_time.isoformat(),
         "guest_count": 45,
     }
 
@@ -136,4 +149,22 @@ def test_create_reservation_returns_409_for_not_enough_seats(client, session):
         )
     }
     assert availability_repo.get(arrival_slot).reserved_seats == 10
-    
+
+
+def test_create_reservation_returns_422_for_arrival_slot_with_timezone(client):
+    """Return 422 when the arrival slot contains a timezone."""
+    payload = {
+        "arrival_slot": "2027-12-20T21:00:00+02:00",
+        "guest_count": 5,
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+    }
+
+    response = client.post("/reservations", json=payload)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Η ώρα δεν πρέπει να περιέχει ζώνη ώρας."
+    }

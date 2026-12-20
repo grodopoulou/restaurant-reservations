@@ -1,4 +1,5 @@
 import pytest
+from datetime import datetime, timedelta
 from collections.abc import Iterator
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
@@ -29,3 +30,10 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def reservation_time() -> datetime:
+    """Return a reservation time three days ahead at 21:00."""
+    in_three_days = datetime.now() + timedelta(days=3)
+    return in_three_days.replace(hour=21, minute=0, second=0, microsecond=0)
