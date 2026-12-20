@@ -46,7 +46,7 @@ def request_data():
 
 def test_cancel_reservation_successfully():
     """
-    Test that cancelling a reservation releases its seats and this reservation status is cancelled. 
+    Test that cancelling a reservation releases its seats and this reservation status is cancelled.
     """
     availability_repo = InMemoryAvailabilityRepository()
     reservation_repo = InMemoryReservationRepository()
@@ -55,7 +55,7 @@ def test_cancel_reservation_successfully():
     new_reservation = CreateReservation(availability_repo, reservation_repo, policy)
     created_reservation = new_reservation.execute(contact, guest_count, slot, now)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
-    cancel_reservation.execute(created_reservation.id)
+    cancel_reservation.execute(created_reservation.id, contact.surname)
     assert reservation_repo.get(created_reservation.id).status == ReservationStatus.CANCELLED
     assert availability_repo.get(slot).free_seats == 20
 
@@ -68,7 +68,23 @@ def test_cancel_reservation_not_found():
     reservation_repo = InMemoryReservationRepository()
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
     with pytest.raises(ReservationNotFoundError, match="κράτηση"):
-        cancel_reservation.execute(uuid4())
+        cancel_reservation.execute(uuid4(), "Παπαδοπούλου")
+
+
+def test_cancel_reservation_wrong_surname():
+    """Raise an error and keep the reservation when the surname is wrong."""
+    availability_repo = InMemoryAvailabilityRepository()
+    reservation_repo = InMemoryReservationRepository()
+    contact, guest_count, slot, policy, now = request_data()
+    availability_repo.save(Availability(slot, 20))
+    new_reservation = CreateReservation(availability_repo, reservation_repo, policy)
+    created_reservation = new_reservation.execute(contact, guest_count, slot, now)
+    cancel_reservation = CancelReservation(reservation_repo, availability_repo)
+    with pytest.raises(ReservationNotFoundError, match="κράτηση"):
+        cancel_reservation.execute(created_reservation.id, "Παπαδόπουλος")
+    assert reservation_repo.get(created_reservation.id).status == ReservationStatus.CONFIRMED
+    assert availability_repo.get(slot).free_seats == 16
+    
 
 
 def test_cancel_reservation_availability_not_found():
@@ -82,7 +98,7 @@ def test_cancel_reservation_availability_not_found():
     reservation_repo.add(reservation)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
     with pytest.raises(SlotNotAvailableError, match="διαθεσιμότητα"):
-        cancel_reservation.execute(reservation.id)
+        cancel_reservation.execute(reservation.id, contact.surname)
     assert reservation.status == ReservationStatus.CONFIRMED
 
 
@@ -98,10 +114,10 @@ def test_rejects_double_cancellation():
     new_reservation = CreateReservation(availability_repo, reservation_repo, policy)
     created_reservation = new_reservation.execute(contact, guest_count, slot, now)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
-    cancel_reservation.execute(created_reservation.id)
+    cancel_reservation.execute(created_reservation.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 20
     with pytest.raises(ValueError, match="ακυρωμένη"):
-        cancel_reservation.execute(created_reservation.id)
+        cancel_reservation.execute(created_reservation.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 20
 
 
@@ -118,9 +134,9 @@ def test_rejects_cancel_reservation_twice():
     created_reservation1 = new_reservation.execute(contact, guest_count, slot, now)
     created_reservation2 = new_reservation.execute(contact, guest_count, slot, now)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
-    cancel_reservation.execute(created_reservation1.id)
+    cancel_reservation.execute(created_reservation1.id, contact.surname)
     with pytest.raises(ValueError, match="ακυρωμένη"):
-        cancel_reservation.execute(created_reservation1.id)
+        cancel_reservation.execute(created_reservation1.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 16
 
 
@@ -135,6 +151,6 @@ def test_cancel_reservation_persists_the_cancellation():
     new_reservation = CreateReservation(availability_repo, reservation_repo, policy)
     created_reservation = new_reservation.execute(contact, guest_count, slot, now)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
-    cancel_reservation.execute(created_reservation.id)
+    cancel_reservation.execute(created_reservation.id, contact.surname)
     assert reservation_repo.get(created_reservation.id).status == ReservationStatus.CANCELLED
     assert availability_repo.get(slot).free_seats == 20

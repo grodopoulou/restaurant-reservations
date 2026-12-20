@@ -39,7 +39,7 @@ def test_cancel_reservation_saves_reservation_and_availability_in_one_commit():
         reservation_repo = SqlReservationRepository(session)
         availability_repo = SqlAvailabilityRepository(session)
         cancel_reservation = CancelReservation(reservation_repo, availability_repo)
-        cancel_reservation.execute(reservation.id)
+        cancel_reservation.execute(reservation.id, reservation.contact.surname)
         session.commit()
 
     with Session(engine) as session:
@@ -68,7 +68,9 @@ def test_cancel_reservation_without_availability_leaves_reservation_confirmed():
         availability_repo = SqlAvailabilityRepository(session)
         cancel_reservation = CancelReservation(reservation_repo, availability_repo)
         with pytest.raises(SlotNotAvailableError):
-            cancel_reservation.execute(reservation.id)
+            cancel_reservation.execute(
+                reservation.id, reservation.contact.surname
+            )
 
     with Session(engine) as session:
         reservation_repo = SqlReservationRepository(session)

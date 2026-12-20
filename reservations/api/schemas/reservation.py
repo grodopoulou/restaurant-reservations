@@ -3,9 +3,7 @@ from pydantic import BaseModel
 
 
 class CreateReservationRequest(BaseModel):
-    """
-    A class to represent the data needed to create a reservation.
-    """
+    """A class to represent the data needed to create a reservation."""
     surname: str
     firstname: str
     email: str
@@ -14,10 +12,13 @@ class CreateReservationRequest(BaseModel):
     arrival_slot: datetime
 
 
+class CancelReservationRequest(BaseModel):
+    """A class to represent the data needed to cancel a reservation."""
+    surname: str
+
+
 class ReservationResponse(BaseModel):
-    """
-    A class to represent the reservation data returned by the API.
-    """
+    """A class to represent the reservation data returned by the API."""
     id: str
     surname: str
     firstname: str

@@ -13,7 +13,7 @@ class CancelReservation:
         self._reservation_repo = reservation_repo
         self._availability_repo = availability_repo
 
-    def execute(self, reservation_id: UUID):
+    def execute(self, reservation_id: UUID, surname: str):
         """
         Executes the cancellation process:
         1. Find the reservation using its ID.
@@ -26,11 +26,19 @@ class CancelReservation:
         8. Save the availability.
         """
         reservation = self._reservation_repo.get(reservation_id)
-        if reservation is None:
-            raise ReservationNotFoundError("Η κράτηση δεν βρέθηκε.")
+        given_surname = surname.strip().casefold()
+        if (
+            reservation is None or
+            given_surname != reservation.contact.surname.strip().casefold()
+        ):
+            raise ReservationNotFoundError(
+                "Δεν βρέθηκε κράτηση με αυτά τα στοιχεία."
+            )
         available = self._availability_repo.get(reservation.arrival_slot)
         if available is None:
-            raise SlotNotAvailableError("Δεν υπάρχει διαθεσιμότητα για την κράτηση")
+            raise SlotNotAvailableError(
+                "Δεν υπάρχει διαθεσιμότητα για την κράτηση"
+            )
         reservation.cancel()
         available.release(reservation.guest_count)
         self._reservation_repo.save(reservation)
