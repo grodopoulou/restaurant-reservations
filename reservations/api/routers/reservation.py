@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Annotated
 from reservations.domain.arrival_slot import ArrivalSlot
@@ -7,7 +8,8 @@ from reservations.domain.contact_details import ContactDetails
 from reservations.domain.booking_policy import BookingPolicy
 from reservations.api.schemas.reservation import (
     CreateReservationRequest,
-    ReservationResponse
+    ReservationResponse,
+    CancelReservationRequest
 )
 from reservations.api.dependencies import DbSession, get_booking_policy
 from reservations.infrastructure.sql_repositories import (
@@ -15,11 +17,16 @@ from reservations.infrastructure.sql_repositories import (
     SqlReservationRepository
 )
 from reservations.application.create_reservation import CreateReservation
+from reservations.application.cancel_reservation import CancelReservation
 from reservations.domain.errors import (
     OnlineBookingNotAllowedError,
-    NotEnoughSeatsError
+    NotEnoughSeatsError,
+    DoubleCancelReservationError
 )
-from reservations.application.errors import SlotNotAvailableError
+from reservations.application.errors import (
+    SlotNotAvailableError,
+    ReservationNotFoundError
+)
 
 
 router = APIRouter()
@@ -82,6 +89,43 @@ def create_reservation(
         guest_count=created_reservation.guest_count.value,
         arrival_slot=created_reservation.arrival_slot.starts_at,
         status=created_reservation.status.name
+    )
+    db.commit()
+    return response
+
+
+@router.post("/reservations/{reservation_id}/cancel", status_code=200)
+def cancel_reservation(
+        reservation_id: UUID,
+        request: CancelReservationRequest,
+        db: DbSession
+):
+    """Cancel a reservation when the surname matches."""
+    availability_repo = SqlAvailabilityRepository(db)
+    reservation_repo = SqlReservationRepository(db)
+    use_case = CancelReservation(reservation_repo, availability_repo)
+    try:
+        cancelled_reservation = use_case.execute(
+            reservation_id=reservation_id,
+            surname=request.surname
+        )
+    except (ReservationNotFoundError, SlotNotAvailableError) as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+    except DoubleCancelReservationError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        )
+    response = ReservationResponse(
+        id=str(cancelled_reservation.id),
+        surname=cancelled_reservation.contact.surname,
+        firstname=cancelled_reservation.contact.firstname,
+        guest_count=cancelled_reservation.guest_count.value,
+        arrival_slot=cancelled_reservation.arrival_slot.starts_at,
+        status=cancelled_reservation.status.name
     )
     db.commit()
     return response

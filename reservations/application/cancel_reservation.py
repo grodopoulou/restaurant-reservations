@@ -1,5 +1,5 @@
 from uuid import UUID
-
+from reservations.domain.reservation import Reservation
 from reservations.domain.repositories import AvailabilityRepository, ReservationRepository
 from reservations.application.errors import SlotNotAvailableError, ReservationNotFoundError
 
@@ -13,7 +13,7 @@ class CancelReservation:
         self._reservation_repo = reservation_repo
         self._availability_repo = availability_repo
 
-    def execute(self, reservation_id: UUID, surname: str):
+    def execute(self, reservation_id: UUID, surname: str) -> Reservation:
         """
         Executes the cancellation process:
         1. Find the reservation using its ID.
@@ -24,6 +24,7 @@ class CancelReservation:
         6. Release its reserved spots.
         7. Saves the reservation changes.
         8. Save the availability.
+        9. Returns the cancelled reservation.
         """
         reservation = self._reservation_repo.get(reservation_id)
         given_surname = surname.strip().casefold()
@@ -43,3 +44,4 @@ class CancelReservation:
         available.release(reservation.guest_count)
         self._reservation_repo.save(reservation)
         self._availability_repo.save(available)
+        return reservation
