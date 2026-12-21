@@ -5,6 +5,7 @@ from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.reservation import Reservation, ReservationStatus
+from reservations.domain.errors import DoubleCancelReservationError
 
 
 def my_reservation():
@@ -12,9 +13,7 @@ def my_reservation():
 
 
 def test_new_reservation_is_confirmed():
-    """
-        Test a new reservation if the status is Confirmed.
-    """
+    """Test a new reservation if the status is Confirmed."""
     reservation = my_reservation()
     assert reservation.status == ReservationStatus.CONFIRMED
 
@@ -29,30 +28,23 @@ def test_a_reservation_to_be_cancelled():
 
 
 def test_rejects_cancel_an_already_cancelled_reservation():
-    """
-    Test a cancelled reservation should not be cancelled.
-    Raises ValueError.
-    """
+    """Reject cancelling an already cancelled reservation."""
     reservation = my_reservation()
     reservation.cancel()
-    with pytest.raises(ValueError):
+    with pytest.raises(DoubleCancelReservationError):
         reservation.cancel()
     assert reservation.status == ReservationStatus.CANCELLED
 
 
 def test_id_must_be_unique():
-    """
-    Test if two reservations with same details have two different ids.
-    """
+    """Test if two reservations with same details have two different ids."""
     reservation1 = my_reservation()
     reservation2 = my_reservation()
     assert reservation1.id != reservation2.id
 
 
 def test_reservation_keeps_given_id_and_status():
-    """
-    Test that a Reservation can be rebuilt with existing id and status.
-    """
+    """Test that a Reservation can be rebuilt with existing id and status."""
     reservation = my_reservation()
     reservation_id = uuid4()
     reservation_status = ReservationStatus.CANCELLED

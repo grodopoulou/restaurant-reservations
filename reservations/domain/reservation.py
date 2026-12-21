@@ -1,6 +1,7 @@
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.contact_details import ContactDetails
+from reservations.domain.errors import DoubleCancelReservationError
 
 from uuid import uuid4, UUID
 from enum import Enum
@@ -56,8 +57,10 @@ class Reservation:
         Cancel a reservation if that is confirmed.
 
         Raises:
-            ValueError: If the reservation is cancelled because we can not cancel a cancelled reservation.
+            DoubleCancelReservationError: If the reservation is already cancelled.
         """
         if self.status == ReservationStatus.CANCELLED:
-            raise ValueError("Η κράτηση είναι ήδη ακυρωμένη.")
+            raise DoubleCancelReservationError(
+                "Η κράτηση που ζητήσατε είναι ήδη ακυρωμένη."
+            )
         self.status = ReservationStatus.CANCELLED

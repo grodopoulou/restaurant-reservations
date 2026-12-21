@@ -10,6 +10,7 @@ from reservations.infrastructure.in_memory import InMemoryAvailabilityRepository
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.booking_policy import BookingPolicy
+from reservations.domain.errors import DoubleCancelReservationError
 from reservations.application.create_reservation import CreateReservation
 from reservations.application.cancel_reservation import CancelReservation
 from reservations.application.errors import SlotNotAvailableError, ReservationNotFoundError
@@ -116,7 +117,7 @@ def test_rejects_double_cancellation():
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
     cancel_reservation.execute(created_reservation.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 20
-    with pytest.raises(ValueError, match="ακυρωμένη"):
+    with pytest.raises(DoubleCancelReservationError, match="ακυρωμένη"):
         cancel_reservation.execute(created_reservation.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 20
 
@@ -135,7 +136,7 @@ def test_rejects_cancel_reservation_twice():
     created_reservation2 = new_reservation.execute(contact, guest_count, slot, now)
     cancel_reservation = CancelReservation(reservation_repo, availability_repo)
     cancel_reservation.execute(created_reservation1.id, contact.surname)
-    with pytest.raises(ValueError, match="ακυρωμένη"):
+    with pytest.raises(DoubleCancelReservationError, match="ακυρωμένη"):
         cancel_reservation.execute(created_reservation1.id, contact.surname)
     assert availability_repo.get(slot).free_seats == 16
 

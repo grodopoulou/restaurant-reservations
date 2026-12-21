@@ -8,3 +8,7 @@ class NotEnoughSeatsError(ValueError):
 
 class UnknownReservationError(ValueError):
     """Raised when saving a reservation that the repository does not know."""
+
+
+class DoubleCancelReservationError(ValueError):
+    """Raised when cancelling a reservation that has already been cancelled."""
