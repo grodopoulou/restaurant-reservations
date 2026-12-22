@@ -143,3 +143,134 @@ def test_join_waitlist_seats_available_returns_409(
         "detail": "Υπάρχουν επαρκείς θέσεις για κράτηση."
     }
     assert availability_repo.get(arrival_slot).reserved_seats == 45
+
+
+def test_cancel_waitlist_entry_returns_200(client, session, reservation_time):
+    """Cancel a waitlist entry and keep its seats untouched."""
+    arrival_slot = ArrivalSlot(reservation_time)
+    availability = Availability(arrival_slot, 50, 45)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": reservation_time.isoformat(),
+        "guest_count": 8,
+    }
+
+    waitlist_repo = SqlWaitlistRepository(session)
+
+    response = client.post("/waitlist", json=payload)
+    message_waitlist = response.json()
+
+    saved_waitlist_entry = waitlist_repo.get(UUID(message_waitlist["id"]))
+    waitlist_entry_id = saved_waitlist_entry.id
+
+    response = client.post(
+        f"/waitlist/{waitlist_entry_id}/cancel",
+        json={"surname": "Παπαδοπούλου"}
+    )
+    message_cancelation = response.json()
+
+    cancelled_waitlist_entry = waitlist_repo.get(UUID(message_cancelation["id"]))
+
+    assert response.status_code == 200
+    assert message_cancelation["status"] == "CANCELLED"
+    assert availability_repo.get(arrival_slot).reserved_seats == 45
+    assert cancelled_waitlist_entry.status == WaitlistStatus.CANCELLED
+
+
+def test_cancel_waitlist_entry_wrong_surname_returns_404(
+    client,
+    session,
+    reservation_time
+):
+    """Reject cancelling with a wrong surname and keep the entry waiting."""
+    arrival_slot = ArrivalSlot(reservation_time)
+    availability = Availability(arrival_slot, 50, 45)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": reservation_time.isoformat(),
+        "guest_count": 8,
+    }
+
+    waitlist_repo = SqlWaitlistRepository(session)
+
+    response = client.post("/waitlist", json=payload)
+    message_waitlist = response.json()
+
+    saved_waitlist_entry = waitlist_repo.get(UUID(message_waitlist["id"]))
+    waitlist_entry_id = saved_waitlist_entry.id
+
+    response = client.post(
+        f"/waitlist/{waitlist_entry_id}/cancel",
+        json={"surname": "Παπαδόπουλος"}
+    )
+
+    cancelled_waitlist_entry = waitlist_repo.get(UUID(message_waitlist["id"]))
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": "Δεν βρέθηκε αίτηση αναμονής με αυτά τα στοιχεία."
+    }
+    assert availability_repo.get(arrival_slot).reserved_seats == 45
+    assert cancelled_waitlist_entry.status == WaitlistStatus.WAITING
+
+
+def test_cancel_waitlist_entry_twice_returns_409(
+    client,
+    session,
+    reservation_time
+):
+    """Reject a second cancellation and keep the entry cancelled."""
+    arrival_slot = ArrivalSlot(reservation_time)
+    availability = Availability(arrival_slot, 50, 45)
+    availability_repo = SqlAvailabilityRepository(session)
+    availability_repo.save(availability)
+    session.commit()
+
+    payload = {
+        "surname": "Παπαδοπούλου",
+        "firstname": "Μαρία",
+        "email": "papadopoulou@example.com",
+        "phone": "6979999999",
+        "arrival_slot": reservation_time.isoformat(),
+        "guest_count": 8,
+    }
+
+    waitlist_repo = SqlWaitlistRepository(session)
+
+    response = client.post("/waitlist", json=payload)
+    message_waitlist = response.json()
+
+    saved_waitlist_entry = waitlist_repo.get(UUID(message_waitlist["id"]))
+    waitlist_entry_id = saved_waitlist_entry.id
+
+    response = client.post(
+        f"/waitlist/{waitlist_entry_id}/cancel",
+        json={"surname": "Παπαδοπούλου"}
+    )
+    response = client.post(
+        f"/waitlist/{waitlist_entry_id}/cancel",
+        json={"surname": "Παπαδοπούλου"}
+    )
+
+    cancelled_waitlist_entry = waitlist_repo.get(UUID(message_waitlist["id"]))
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Η αίτηση αναμονής που ζητήσατε δεν μπορεί να ακυρωθεί."
+    }
+    assert availability_repo.get(arrival_slot).reserved_seats == 45
+    assert cancelled_waitlist_entry.status == WaitlistStatus.CANCELLED

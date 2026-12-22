@@ -12,6 +12,10 @@ class CreateWaitlistRequest(BaseModel):
     arrival_slot: datetime
 
 
+class CancelWaitlistRequest(BaseModel):
+    """A class to represent the data needed to cancel a waitlist entry."""
+    surname: str
+
 
 class WaitlistResponse(BaseModel):
     """A class to represent the waitlist data returned by the API."""
