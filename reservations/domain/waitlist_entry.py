@@ -1,6 +1,7 @@
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.guest_count import GuestCount
+from reservations.domain.errors import WaitlistNoLongerWaitingError
 
 from enum import Enum
 from uuid import uuid4, UUID
@@ -64,10 +65,10 @@ class WaitlistEntry:
         Cancel a reservation of the waiting list if the status is waiting.
     
         Raises:
-            ValueError: If the waiting status is not waiting.
+            WaitlistNoLongerWaitingError: If the waiting status is not waiting.
         """
         if self.status != WaitlistStatus.WAITING:
-            raise ValueError("Η αίτηση αναμονής που ζητήσατε δεν μπορεί να ακυρωθεί.")
+            raise WaitlistNoLongerWaitingError("Η αίτηση αναμονής που ζητήσατε δεν μπορεί να ακυρωθεί.")
         self.status = WaitlistStatus.CANCELLED
 
     def promote(self):

@@ -12,3 +12,7 @@ class UnknownReservationError(ValueError):
 
 class DoubleCancelReservationError(ValueError):
     """Raised when cancelling a reservation that has already been cancelled."""
+
+
+class WaitlistNoLongerWaitingError(ValueError):
+    """Raised when cancelling a waitlist entry that is no longer waiting."""

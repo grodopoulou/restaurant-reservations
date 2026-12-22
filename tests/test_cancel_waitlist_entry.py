@@ -1,12 +1,13 @@
 from datetime import datetime, time
 import pytest
 
-from reservations.infrastructure.in_memory import InMemoryWaitlistRepository, InMemoryAvailabilityRepository
+from reservations.infrastructure.in_memory import InMemoryWaitlistRepository
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.booking_policy import BookingPolicy
 from reservations.domain.waitlist_entry import WaitlistEntry, WaitlistStatus
+from reservations.domain.errors import WaitlistNoLongerWaitingError
 from reservations.application.cancel_waitlist_entry import CancelWaitlistEntry
 from reservations.application.errors import  WaitlistEntryNotFoundError
 
@@ -54,15 +55,15 @@ def test_cancel_waitlist_not_found():
 
 
 def test_double_cancel_waitlist_entry():
-    """ 
-    Test that cancelling a waitlist entry that has been cancelled raises a ValueError.
     """
-    waitlist_repo = InMemoryWaitlistRepository()  
+    Test that cancelling a waitlist entry that has been cancelled raises a WaitlistNoLongerWaitingError.
+    """
+    waitlist_repo = InMemoryWaitlistRepository()
     contact, guest_count, slot, policy, now = request_data()
     entry = WaitlistEntry(contact, guest_count, slot)
     waitlist_repo.add(entry)
     use_case = CancelWaitlistEntry(waitlist_repo)
     use_case.execute(entry.id)
-    with pytest.raises(ValueError, match="ακυρωθεί"):
+    with pytest.raises(WaitlistNoLongerWaitingError, match="ακυρωθεί"):
         use_case.execute(entry.id)
     assert waitlist_repo.get(entry.id).status == WaitlistStatus.CANCELLED

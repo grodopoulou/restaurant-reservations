@@ -5,6 +5,7 @@ from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.guest_count import GuestCount
 from reservations.domain.contact_details import ContactDetails
 from reservations.domain.waitlist_entry import WaitlistStatus, WaitlistEntry
+from reservations.domain.errors import WaitlistNoLongerWaitingError
 
 
 def my_waitlist_entry():
@@ -41,11 +42,11 @@ def test_promote_waitlist_entry():
 def test_rejects_cancel_an_already_cancelled_waitlist_entry():
     """
     Test a cancelled wait list entry can not be cancelled.
-    Raises ValueError. The status of the waitlist entry should be Cancelled.
+    Raises WaitlistNoLongerWaitingError. The status of the waitlist entry should be Cancelled.
     """
     waitlist_entry = my_waitlist_entry()
     waitlist_entry.cancel()
-    with pytest.raises(ValueError):
+    with pytest.raises(WaitlistNoLongerWaitingError):
         waitlist_entry.cancel()
     assert waitlist_entry.status == WaitlistStatus.CANCELLED
 
@@ -53,11 +54,11 @@ def test_rejects_cancel_an_already_cancelled_waitlist_entry():
 def test_rejects_cancel_a_promoted_waitlist_entity():
     """
     Test a promoted wait list entry should not be cancelled.
-    Raises ValueError. The status of the waitlist entry should be Promoted.
+    Raises WaitlistNoLongerWaitingError. The status of the waitlist entry should be Promoted.
     """
     waitlist_entry = my_waitlist_entry()
     waitlist_entry.promote()
-    with pytest.raises(ValueError):
+    with pytest.raises(WaitlistNoLongerWaitingError):
         waitlist_entry.cancel()
     assert waitlist_entry.status == WaitlistStatus.PROMOTED
 
