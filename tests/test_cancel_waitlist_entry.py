@@ -13,7 +13,7 @@ from reservations.application.errors import  WaitlistEntryNotFoundError
 
 
 def request_data():
-    """ A function with request and policy data. """
+    """A function with request and policy data."""
     slot = ArrivalSlot(datetime(2026, 11, 14, 21, 0))
     contact = ContactDetails(
         "Παπαδοπούλου",
@@ -28,30 +28,40 @@ def request_data():
 
 
 def test_cancel_waitlist_entry_successfully():
-    """ 
-    Test that cancelling a waitlist entry sets its status to CANCELLED.
-    """
-    waitlist_repo = InMemoryWaitlistRepository()  
+    """Test that cancelling a waitlist entry sets its status to CANCELLED."""
+    waitlist_repo = InMemoryWaitlistRepository()
     contact, guest_count, slot, policy, now = request_data()
     entry = WaitlistEntry(contact, guest_count, slot)
     waitlist_repo.add(entry)
     use_case = CancelWaitlistEntry(waitlist_repo)
-    use_case.execute(entry.id)
+    use_case.execute(entry.id, contact.surname)
     assert entry.status == WaitlistStatus.CANCELLED
     assert waitlist_repo.get(entry.id) is entry
 
 
 def test_cancel_waitlist_not_found():
-    """ 
+    """
     Test that cancelling a waitlist entry that does not exist raises a WaitlistEntryNotFoundError.
     """
-    waitlist_repo = InMemoryWaitlistRepository()  
+    waitlist_repo = InMemoryWaitlistRepository()
     contact, guest_count, slot, policy, now = request_data()
     entry = WaitlistEntry(contact, guest_count, slot)
     use_case = CancelWaitlistEntry(waitlist_repo)
-    with pytest.raises(WaitlistEntryNotFoundError, match="αναμονή"):
-        use_case.execute(entry.id)
+    with pytest.raises(WaitlistEntryNotFoundError, match="στοιχεία"):
+        use_case.execute(entry.id, contact.surname)
     assert waitlist_repo.get_all() == []
+
+
+def test_cancel_waitlist_entry_with_wrong_surname():
+    """Reject cancelling a waitlist_entry with a surname."""
+    waitlist_repo = InMemoryWaitlistRepository()
+    contact, guest_count, slot, policy, now = request_data()
+    entry = WaitlistEntry(contact, guest_count, slot)
+    waitlist_repo.add(entry)
+    use_case = CancelWaitlistEntry(waitlist_repo)
+    with pytest.raises(WaitlistEntryNotFoundError, match="στοιχεία"):
+        use_case.execute(entry.id, "Παπαδόπουλος")
+    assert waitlist_repo.get(entry.id).status == WaitlistStatus.WAITING
 
 
 def test_double_cancel_waitlist_entry():
@@ -63,7 +73,7 @@ def test_double_cancel_waitlist_entry():
     entry = WaitlistEntry(contact, guest_count, slot)
     waitlist_repo.add(entry)
     use_case = CancelWaitlistEntry(waitlist_repo)
-    use_case.execute(entry.id)
+    use_case.execute(entry.id, contact.surname)
     with pytest.raises(WaitlistNoLongerWaitingError, match="ακυρωθεί"):
-        use_case.execute(entry.id)
+        use_case.execute(entry.id, contact.surname)
     assert waitlist_repo.get(entry.id).status == WaitlistStatus.CANCELLED
