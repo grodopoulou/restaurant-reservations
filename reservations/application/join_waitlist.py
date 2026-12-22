@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime
 
 from reservations.domain.repositories import AvailabilityRepository, WaitlistRepository
 from reservations.domain.booking_policy import BookingPolicy
@@ -34,7 +34,7 @@ class  JoinWaitlist:
         if availability is None:
             raise SlotNotAvailableError("Δεν υπάρχει διαθεσιμότητα για την ώρα που επιλέξατε.")
         if availability.free_seats >= guest_count.value:
-            raise SeatsAvailableError("Υπάρχουν επαρκής θέσεις για κράτηση.") 
+            raise SeatsAvailableError("Υπάρχουν επαρκείς θέσεις για κράτηση.") 
         waitlist = WaitlistEntry(contact, guest_count, arrival_slot)
         self._waitlist_repo.add(waitlist)
         return waitlist
