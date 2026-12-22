@@ -35,8 +35,8 @@ class BookingPolicy:
         if arrival_slot.starts_at.time() > self.last_online_arrival_time:
             raise OnlineBookingNotAllowedError(f"Για κρατήσεις μετά τις {self.last_online_arrival_time:%H:%M} παρακαλώ επικοινωνήστε απευθείας στο κατάστημα. Το τηλέφωνο: {self.restaurant_phone}")
         if guest_count.value > self.max_guest_count:
-            raise OnlineBookingNotAllowedError(f"Οι Online κρατήσεις είναι μέχρι {self.max_guest_count}. Για κρατήσεις περισσότερων ατόμων, επικοινωνήστε με το κατάστημα. Το τηλέφωνο: {self.restaurant_phone}")
+            raise OnlineBookingNotAllowedError(f"Οι online κρατήσεις είναι μέχρι {self.max_guest_count}. Για κρατήσεις περισσότερων ατόμων, επικοινωνήστε με το κατάστημα. Το τηλέφωνο: {self.restaurant_phone}")
         if arrival_slot.starts_at.date() == now.date() and self.same_day_cutoff_time < now.time():
-            raise OnlineBookingNotAllowedError(f"Οι Online κρατήσεις είναι μέχρι {self.same_day_cutoff_time:%H:%M}. Για κρατήσεις μετά από αυτή την ώρα, παρακαλώ επικοινωνήστε με το κατάστημα: {self.restaurant_phone}")
+            raise OnlineBookingNotAllowedError(f"Οι online κρατήσεις είναι μέχρι {self.same_day_cutoff_time:%H:%M}. Για κρατήσεις μετά από αυτή την ώρα, παρακαλώ επικοινωνήστε με το κατάστημα: {self.restaurant_phone}")
         if arrival_slot.starts_at < now:
             raise OnlineBookingNotAllowedError("Η ώρα κράτησης δεν μπορεί να είναι πριν από την τωρινή ώρα.")
