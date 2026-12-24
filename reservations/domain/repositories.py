@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from uuid import UUID
+from datetime import date
 
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.availability import Availability
@@ -73,4 +74,10 @@ class WaitlistRepository(ABC):
     def save(self, waitlist_entry: WaitlistEntry) -> None:
         """
         Saves the updated WaitlistEntry. It does not return anything.
+        """
+
+    @abstractmethod
+    def get_by_date(self, day: date) -> list[WaitlistEntry]:
+        """
+        Returns a list of WaitlistEntries of the day, sorted by created time.
         """

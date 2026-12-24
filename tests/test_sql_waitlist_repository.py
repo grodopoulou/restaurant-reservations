@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, date
 from uuid import uuid4
 import pytest
 from reservations.domain.waitlist_entry import WaitlistEntry, WaitlistStatus
@@ -228,3 +228,48 @@ def test_get_all_returns_empty_list_when_there_are_no_entries():
         repository = SqlWaitlistRepository(session)
         loaded = repository.get_all()
         assert loaded == []
+
+
+def test_get_by_date_returns_only_that_day_sorted_by_created_at():
+    """Return only the entries of the day, oldest first."""
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    contact, guest_count, slot, status, created_at = my_waitlist_entry_data()
+    waitlist_entry1 = WaitlistEntry(
+        id=uuid4(), 
+        contact=contact, 
+        guest_count=guest_count, 
+        arrival_slot=slot, 
+        status=WaitlistStatus.WAITING, 
+        created_at=datetime(2026, 11, 10, 18, 00)
+    )
+    waitlist_entry2 = WaitlistEntry(
+        id=uuid4(), 
+        contact=contact, 
+        guest_count=guest_count, 
+        arrival_slot=ArrivalSlot(datetime(2026, 11, 14, 20, 0)),
+        status=WaitlistStatus.WAITING, 
+        created_at=datetime(2026, 11, 10, 12, 30)
+    )
+    waitlist_entry3 = WaitlistEntry(
+        id=uuid4(), 
+        contact=contact, 
+        guest_count=guest_count, 
+        arrival_slot=ArrivalSlot(datetime(2026, 11, 15, 00, 00)), 
+        status=WaitlistStatus.WAITING, 
+        created_at=datetime(2026, 11, 11, 00, 00)
+    )
+
+    with Session(engine) as session:
+        repository = SqlWaitlistRepository(session)
+        repository.add(waitlist_entry1)
+        repository.add(waitlist_entry2)
+        repository.add(waitlist_entry3)
+        session.commit()
+
+    with Session(engine) as session:
+        repository = SqlWaitlistRepository(session)
+        loaded = repository.get_by_date(date(2026, 11, 14))
+        assert (
+            [waitlist_entry.id for waitlist_entry in loaded] == [waitlist_entry2.id, waitlist_entry1.id]
+        )

@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from uuid import UUID
+from datetime import date, datetime, time, timedelta
 from reservations.domain.reservation import Reservation
 from reservations.domain.arrival_slot import ArrivalSlot
 from reservations.domain.availability import Availability
@@ -129,5 +130,20 @@ class SqlWaitlistRepository(WaitlistRepository):
         Returns all waitlist entries, ordered from oldest to newest.
         """
         stmt = select(WaitlistEntryRecord).order_by(WaitlistEntryRecord.created_at)
+        records = self.session.scalars(stmt).all()
+        return list(map(lambda item: record_to_waitlist_entry(item), records))
+
+
+    def get_by_date(self, day: date) -> list[WaitlistEntry]:
+        """
+        Returns a list of WaitlistEntries of the day, or an empty list, sorted by created time.
+        """
+        start = datetime.combine(day, time.min)
+        end = start + timedelta(days=1)
+        stmt = (
+            select(WaitlistEntryRecord)
+            .where(WaitlistEntryRecord.arrival_slot >= start, WaitlistEntryRecord.arrival_slot < end)
+            .order_by(WaitlistEntryRecord.created_at)
+        )
         records = self.session.scalars(stmt).all()
         return list(map(lambda item: record_to_waitlist_entry(item), records))

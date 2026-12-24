@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import date
 
 from reservations.domain.repositories import AvailabilityRepository, ReservationRepository, WaitlistRepository
 from reservations.domain.availability import Availability
@@ -162,3 +163,14 @@ class InMemoryWaitlistRepository(WaitlistRepository):
         if waitlist_entry.id not in self._items:
             raise ValueError("Η αναμονή δεν υπάρχει ήδη.")
         self._items[waitlist_entry.id] = waitlist_entry
+
+    def get_by_date(self, day: date) -> list[WaitlistEntry]:
+        """
+        Returns a list of WaitlistEntries of the day, or an empty list, sorted by created time.
+        """
+        matching = []
+        for waitlist in self.get_all():
+            if waitlist.arrival_slot.starts_at.date() == day:
+                matching.append(waitlist)
+        matching.sort(key=lambda waitlist: waitlist.created_at)
+        return matching
